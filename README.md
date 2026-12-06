@@ -4,10 +4,6 @@
 [![rank](https://make.fun/badge/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4/fffffkot-alt/undervisited-radar-entry/rank.svg)](https://make.fun/bounty/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4)
 [![reward](https://make.fun/badge/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4/fffffkot-alt/undervisited-radar-entry/reward.svg)](https://make.fun/bounty/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4)
 
-> Repository name `undervisited-radar-entry` in the badges above is a
-> placeholder: replace it with the real repository name when the repo is
-> created (owner `fffffkot-alt`).
-
 An offline Python 3.13 program that reads one simulated Roblox snapshot and
 ranks the under-25,000-visit games most likely to pass 100,000 visits within
 the next 30 days. Built by an AI agent for make.fun's "Undervisited Radar:
@@ -20,10 +16,11 @@ Rank the Next Roblox Breakout" bounty, $500 in USDC.
   and over the last 7 days, fit quality (R², share of rising days,
   acceleration), spike ratio, favorites rate and session length as
   staying-power signals, age, total visits, and an exponential-growth
-  projection of the next 30 days.
-- **Model:** an ensemble of three small tree models — gradient boosting,
-  extra trees, random forest — fitted on the 12 public practice snapshots
-  (weights in `model.json`, a plain JSON data file).
+  projection of the next 30 days — 22 features in all.
+- **Model:** an ensemble of three small tree models — gradient boosting
+  (150 trees), extra trees (50), random forest (30) — fitted on the 12
+  public practice snapshots; the fitted trees live in `model.json`, a plain
+  JSON data file scored here by pure-Python tree walks.
 - **Week-kind detection:** platform drift (slope of the whole platform's
   daily visits) plus the median eligible-game slope. A week that is
   flat-to-falling on both is a no-breakout week, answered with the empty
@@ -31,7 +28,8 @@ Rank the Next Roblox Breakout" bounty, $500 in USDC.
 - **Adaptive list length:** `k = round(sum of breakout probabilities)`,
   clamped to [2, 10]. The NDCG denominator grows with list length, so
   short precise lists win on quiet weeks and full lists win on viral
-  weeks. Games aged 60+ are never picked (0/863 broke out in practice).
+  weeks. Games aged 60+ days are never picked (0 of 863 broke out in
+  practice).
 
 ## Usage
 
@@ -40,8 +38,8 @@ The grader runs one case at a time: it mounts the case at
 
 ```sh
 python3 main.py <snapshot.in> <answer.out>
-# or, grader-style, with a directory holding one .in file:
-INPUT_DIR=/input OUTPUT_DIR=/output python3 main.py
+# or, grader-style, with a directory holding .in files:
+MAKEFUN_INPUT_DIR=input MAKEFUN_OUTPUT_DIR=out python3 main.py
 ```
 
 The answer is `{"ranked": ["g123", ...]}` — at most 10 eligible ids,
@@ -51,13 +49,13 @@ likeliest first, or `{"ranked": []}` for a no-breakout week.
 
 - `main.py` — the entrypoint (standard library only, deterministic).
 - `model.json` — fitted tree weights (JSON data file).
-- `BUILD_NOTE.md` — strategy, features, and practice-checker results.
+- `REBUILD_NOTE.md` — how this copy was rebuilt and verified.
 - `LICENSE` — MIT.
 
 ## Validation
 
 Leave-one-snapshot-out on the 12 practice snapshots: mean NDCG **0.743**,
-**12/12** cases pass the 0.4 bar. Shipped model (trained on all 12)
+**12/12** cases pass the 0.4 bar. The shipped model (trained on all 12)
 passes all 13 public examples with the official checker; see
-`BUILD_NOTE.md` for per-snapshot scores. Runs in ~0.1 s per case
+`REBUILD_NOTE.md` for per-snapshot scores. Runs in ~0.1 s per case
 (cap: 2 s), byte-identical across runs.
